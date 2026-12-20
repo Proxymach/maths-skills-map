@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maths skills map</title>
+<meta name="description" content="An interactive map of Victorian Curriculum Mathematics skills from Foundation (Prep) to Level 10A and the four VCE Mathematics studies (Foundation, General, Mathematical Methods, Specialist), Units 1 to 4.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#141518);--ink:light-dark(#121316,#eceef2);--mut:light-dark(#5d6270,#a3a8b5);
+--line:light-dark(#e4e6eb,#2a2c33);--lane:light-dark(#f6f7f9,#1a1c20);--card:light-dark(#ffffff,#1f2126);
+--N:#2f5bd3;--A:#7b45d6;--C:#d6334f;--M:#e08600;--S:#0e9a88;--T:#c23b8c;--P:#4b6584;--D:#a0700b;
+--anc:#e8452c;--des:#2f5bd3}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column}
+header{padding:16px max(2.5vw,16px) 10px;border-bottom:1px solid var(--line)}
+h1{font-size:clamp(26px,3.4vw,40px);line-height:1.05;margin:0 0 4px;font-weight:800;letter-spacing:-.01em}
+header p{margin:0 0 10px;color:var(--mut);font-size:15px;max-width:80ch}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{font:600 14px/1 inherit;border:2px solid var(--c);background:var(--c);color:#fff;border-radius:99px;padding:0 14px;height:36px;cursor:pointer}
+.chip[aria-pressed=false]{background:transparent;color:var(--ink);opacity:.6}
+.chip:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--anc);outline-offset:2px}
+input[type=search]{font:16px inherit;height:40px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:0 12px;width:min(260px,100%)}
+.tool{font:600 14px inherit;height:40px;min-width:40px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;cursor:pointer;padding:0 10px}
+.sep{flex:1}
+.key{display:flex;gap:14px;font-size:13px;color:var(--mut);align-items:center;flex-wrap:wrap}
+.key i{display:inline-block;width:22px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+main{flex:1;display:flex;min-height:0;position:relative}
+#wrap{flex:1;overflow:auto;position:relative;overscroll-behavior:contain}
+#sizer{position:relative}
+#stage{position:absolute;left:0;top:0;transform-origin:0 0}
+.colh{position:absolute;top:0;height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;font-weight:800;font-size:17px;border-bottom:1px solid var(--line);background:var(--bg);z-index:3}
+.colh small{font-weight:600;color:var(--mut);font-size:13px}
+.colh.vce small{color:inherit}
+.studies{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;font-weight:700;margin-top:8px}
+.study{font:600 14px/1 inherit;height:36px;padding:0 14px;border-radius:10px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+.study[aria-pressed=false]{background:transparent;color:var(--ink);opacity:.55}
+.colh.vce{color:var(--C)}
+.laneb{position:absolute;left:0;background:var(--lane);border-top:1px solid var(--line)}
+.lanel{position:absolute;left:8px;font-weight:800;font-size:15px;writing-mode:vertical-rl;transform:rotate(180deg);display:flex;align-items:center;justify-content:center;color:var(--c)}
+svg{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+path{fill:none;stroke-width:1.4;opacity:.16;transition:opacity .15s}
+.n{position:absolute;height:48px;border-radius:9px;background:var(--card);border:1px solid var(--line);border-left:6px solid var(--c);padding:4px 8px 4px 8px;font-size:13px;line-height:1.25;cursor:pointer;display:flex;flex-direction:column;justify-content:center;overflow:hidden;transition:opacity .15s,box-shadow .15s}
+.n b{font-weight:700;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.n:hover{box-shadow:0 2px 10px rgba(0,0,0,.15)}
+.hl .n{opacity:.16}.hl path{opacity:.04}
+.hl .n.self{opacity:1;box-shadow:0 0 0 3px var(--ink)}
+.hl .n.anc{opacity:1;box-shadow:0 0 0 2px var(--anc)}
+.hl .n.i3{background:color-mix(in srgb,var(--anc) 62%,var(--card));box-shadow:0 0 0 3px var(--anc)}
+.hl .n.i2{background:color-mix(in srgb,var(--anc) 30%,var(--card))}
+.hl .n.i1{background:color-mix(in srgb,var(--anc) 8%,var(--card));box-shadow:0 0 0 1px color-mix(in srgb,var(--anc) 60%,transparent)}
+.hl .n.i3 b{color:light-dark(#2a0a04,#fff)}
+#heat{display:none;gap:10px;align-items:center;font-size:13px;color:var(--mut);flex-wrap:wrap}
+.hl-on #heat{display:flex}
+#heat i{display:inline-block;width:18px;height:14px;border-radius:4px;vertical-align:middle;margin-right:5px;border:1px solid var(--anc)}
+.imp{font-size:13px;font-weight:700;color:var(--anc);margin-left:4px}
+.hl .n.des{opacity:1;box-shadow:0 0 0 2px var(--des)}
+.hl .n.hit{opacity:1;box-shadow:0 0 0 2px var(--ink)}
+.hl path.anc{opacity:.95;stroke:var(--anc);stroke-width:2.2}
+.hl path.des{opacity:.95;stroke:var(--des);stroke-width:2.2}
+.n.off{opacity:.1}
+#panel{width:340px;border-left:1px solid var(--line);overflow:auto;padding:16px;background:var(--bg)}
+#panel h2{font-size:22px;line-height:1.15;margin:6px 0 6px}
+#panel .tag{display:inline-block;font-size:13px;font-weight:700;color:#fff;background:var(--c);border-radius:6px;padding:2px 8px}
+#panel .code{color:var(--mut);font-size:14px}
+#panel h3{font-size:15px;margin:16px 0 6px}
+#panel ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+#panel li button{all:unset;cursor:pointer;display:block;width:100%;box-sizing:border-box;padding:8px 10px;border-radius:8px;border:1px solid var(--line);border-left:5px solid var(--c);font-size:14px;line-height:1.3}
+#panel li button:focus-visible{outline:3px solid var(--anc)}
+#panel li small{color:var(--mut)}
+#panel .empty{color:var(--mut);font-size:14px}
+#panel .x{float:right}
+.note{font-size:13px;color:var(--mut);margin-top:18px}
+@media(max-width:860px){#panel{position:absolute;left:0;right:0;bottom:0;width:auto;max-height:52%;border-left:0;border-top:2px solid var(--line);box-shadow:0 -8px 24px rgba(0,0,0,.18)}#panel.closed{display:none}}
+@media(min-width:861px){#panel .x{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+<h1>Maths skills map, Prep to Year 12</h1>
+<p>Victorian Curriculum Mathematics 2.0 (Foundation to 10A) leading into VCE Foundation, General, Methods and Specialist Mathematics. Each column is a year level, each coloured row is a strand. Hover or tap a skill to trace what it builds on and what it leads to.</p>
+<div class="bar" id="chips"></div>
+<div class="studies" id="studies"></div>
+<div class="bar" style="margin-top:8px">
+<input type="search" id="q" placeholder="Search skills, e.g. fractions" aria-label="Search skills">
+<button class="tool" id="zo" aria-label="Zoom out">−</button>
+<button class="tool" id="zi" aria-label="Zoom in">+</button>
+<button class="tool" id="zf">Fit height</button>
+<button class="tool" id="clr">Clear</button>
+<span class="sep"></span>
+<span id="heat"><b>Importance to the selected skill, within each year:</b><span><i style="background:color-mix(in srgb,var(--anc) 62%,var(--card))"></i>High</span><span><i style="background:color-mix(in srgb,var(--anc) 30%,var(--card))"></i>Medium</span><span><i style="background:color-mix(in srgb,var(--anc) 8%,var(--card))"></i>Low</span></span>
+<span class="key"><span><i style="background:var(--anc)"></i>Builds on (prerequisites)</span><span><i style="background:var(--des)"></i>Leads to</span></span>
+</div>
+</header>
+<main>
+<div id="wrap"><div id="sizer"><div id="stage"></div></div></div>
+<aside id="panel"></aside>
+</main>
+<script>
+{
+const STR={N:'Number',A:'Algebra',C:'Calculus',M:'Measurement',S:'Space',T:'Statistics',P:'Probability',D:'Discrete & finance'};
+const LANES=['N','A','C','M','S','T','P','D'];
+const COLS=[['F','Prep','Foundation'],['1','Year 1','Level 1'],['2','Year 2','Level 2'],['3','Year 3','Level 3'],['4','Year 4','Level 4'],['5','Year 5','Level 5'],['6','Year 6','Level 6'],['7','Year 7','Level 7'],['8','Year 8','Level 8'],['9','Year 9','Level 9'],['10','Year 10','Level 10'],['10A','10A','Level 10A (extension)'],['FO12','Year 11','VCE Foundation Mathematics Units 1 & 2','FO'],['GE12','Year 11','VCE General Mathematics Units 1 & 2','GE'],['U12','Year 11','VCE Mathematical Methods Units 1 & 2','ME'],['SP12','Year 11','VCE Specialist Mathematics Units 1 & 2','SP'],['FO34','Year 12','VCE Foundation Mathematics Units 3 & 4','FO'],['GE34','Year 12','VCE General Mathematics Units 3 & 4','GE'],['U34','Year 12','VCE Mathematical Methods Units 3 & 4','ME'],['SP34','Year 12','VCE Specialist Mathematics Units 3 & 4','SP']];
+const STUDY={FO:'Foundation',GE:'General',ME:'Methods',SP:'Specialist'};
+// level: [ "short|strand|label|description|prereq ids" ]
+const D={
+F:[
+'N1|N|Numbers 0 to 20|Name, represent and order numbers from zero to at least 20|',
+'N2|N|Subitise to 5|Recognise how many objects are in a small group of up to five without counting|',
+'N3|N|Compare collections|Compare collections up to 20 by counting and explain reasoning|F-N1 F-N2',
+'N4|N|Partition and combine to 10|Split and join collections up to 10 and name the parts|F-N2',
+'N5|N|Add and take away with objects|Model practical adding, subtracting and simple money situations with materials|F-N4',
+'N6|N|Sharing and grouping|Model equal sharing and grouping with materials and counting|F-N1',
+'A1|A|Repeating patterns|Follow short instructions and recognise, continue and create repeating patterns|',
+'M1|M|Compare size directly|Identify and directly compare length, capacity, mass and duration|',
+'M2|M|Days and times of day|Order days of the week and times of day, linked to routines|',
+'SP1|S|Name familiar shapes|Sort, name and make familiar shapes and spot them in the environment|',
+'SP2|S|Describe position|Describe where you and objects are relative to other people and things|',
+'ST1|T|Yes/no data|Collect, sort and compare data for questions with two possible answers|F-N3'],
+'1':[
+'N1|N|Numbers to 120|Recognise, represent and order numbers to at least 120|F-N1',
+'N2|N|Tens and ones|Partition one- and two-digit numbers in different ways, including tens and ones|F-N4',
+'N3|N|Skip count collections|Count collections to 120 using equal groups and skip counting|F-N6 F-N1',
+'N4|N|Add and subtract within 20|Add and subtract within 20 using materials and varied strategies|F-N5',
+'N5|N|Additive and money problems|Solve additive problems, including simple money transactions, with models|F-N5',
+'N6|N|Sharing and grouping problems|Solve equal sharing and grouping problems using diagrams and strategies|F-N6',
+'A1|A|Skip-counting sequences|Continue and create skip-counting sequences by twos, fives and tens|F-A1 F-N1',
+'A2|A|Repeating unit in patterns|Continue and create repeating patterns, identifying the repeating unit|F-A1',
+'M1|M|Compare and order objects|Compare and order objects by length, mass, capacity and duration|F-M1',
+'M2|M|Informal units of length|Measure length with uniform informal units laid end to end|F-M1',
+'M3|M|Durations, years to hours|Describe the length and order of events using years, months, days and hours|F-M2',
+'SP1|S|Classify shapes|Make, compare and classify familiar shapes by similarities and differences|F-SP1',
+'SP2|S|Give directions|Give and follow directions to move people and objects within a space|F-SP2',
+'ST1|T|Tally marks|Collect and record categorical data in several ways, including tally marks|F-ST1',
+'ST2|T|One-to-one displays|Show categorical data in one-to-one displays and compare frequencies|F-ST1'],
+'2':[
+'N1|N|Numbers to 1000|Recognise, represent and order numbers to at least 1000|1-N1',
+'N2|N|Place value and zero|Regroup two- and three-digit numbers; role of zero as a placeholder|1-N2',
+'N3|N|Halves, quarters, eighths|Recognise halves as two equal parts and connect halves, quarters and eighths|1-N6',
+'N4|N|Add and subtract 2-digit|Add and subtract one- and two-digit numbers, writing number sentences|1-N4 1-N2',
+'N5|N|Multiply and divide with arrays|Multiply and divide by one-digit numbers using repeated groups and arrays|1-N3 1-N6',
+'N6|N|Money and practical problems|Solve additive and multiplicative money and practical problems and explain answers|1-N5',
+'A1|A|Growing and shrinking patterns|Describe and create patterns that increase or decrease by a constant amount|1-A1 1-A2',
+'A2|A|Addition facts to 20|Recall addition facts to 20 and derive related subtraction facts|1-N4',
+'A3|A|Twos facts|Recall multiplication facts for twos and derive related division facts|1-A1',
+'A4|A|Repeated addition|Use repeated addition and subtraction to understand multiplication and division|1-A1 1-N3',
+'M1|M|Uniform informal units|Measure and compare length, capacity and mass with uniform informal units|1-M2',
+'M2|M|Fractions in measurement|Identify everyday uses of halves, quarters and eighths in measurement|1-M1',
+'M3|M|Calendars|Find dates and count days between events using calendars|1-M3',
+'M4|M|Analog time to quarter hour|Read analog clock times to the hour, half hour and quarter hour|1-M3',
+'M5|M|Turns|Identify and represent quarter, half, three-quarter and full turns|1-SP2',
+'SP1|S|Shapes by number of sides|Classify shapes by number of sides using terms like parallel and curved|1-SP1',
+'SP2|S|Maps and pathways|Locate positions on 2D maps and follow directions and pathways|1-SP2',
+'ST1|T|Surveys and tables|Collect categorical data by survey and observation; sort into tables|1-ST1',
+'ST2|T|Graphs with software|Create graphs with software and compare different displays|1-ST2'],
+'3':[
+'N1|N|Odd and even|Identify, explain and use properties of odd and even numbers|2-A3',
+'N2|N|Numbers beyond 10 000|Represent and order natural numbers beyond 10 000|2-N1 2-N2',
+'N3|N|Unit fractions|Represent unit fractions and their multiples; combine fractions to make a whole|2-N3',
+'N4|N|Add and subtract with regrouping|Add and subtract two- and three-digit numbers by regrouping|2-N4 2-N2',
+'N5|N|Multiply and divide 2-digit|Multiply and divide one- and two-digit numbers using arrays and number sentences|2-N5 2-A4',
+'N6|N|Estimate and check|Estimate quantities and check whether calculations are reasonable|2-N4',
+'N7|N|Dollars and cents|Relationships between dollars and cents; show money values in different ways|2-N6',
+'N8|N|Problems incl. financial|Solve additive and multiplicative problems, including financial ones|2-N6',
+'N9|N|Step-by-step algorithms|Follow and create algorithms with decisions; describe patterns found|2-A1',
+'A1|A|Inverse of + and −|Addition and subtraction as inverse operations to find unknown values|2-A2',
+'A2|A|Mental strategies|Use facts to 20 to build mental strategies for larger numbers|2-A2',
+'A3|A|Facts for 3, 4, 5, 10|Recall multiplication facts for 3, 4, 5 and 10 and related division facts|2-A3',
+'M1|M|Choose metric units|Identify suitable metric units for everyday items and estimate with them|2-M1',
+'M2|M|Measure with metric scales|Measure and compare with metric length, mass and capacity instruments|2-M1',
+'M3|M|Days to seconds|Use formal time units from days to seconds to estimate and compare durations|2-M3',
+'M4|M|Time to the minute|Connect analog and digital clocks; read time to the minute|2-M4',
+'M5|M|Angles as turns|Describe angles as measures of turn and compare them with right angles|2-M5',
+'SP1|S|Objects and their features|Compare objects by key features and explain why they suit their purposes|2-SP1',
+'SP2|S|Create 2D maps|Create and interpret 2D maps of familiar places showing landmarks|2-SP2',
+'ST1|T|Frequency tables|Collect categorical and discrete data; record in frequency tables and spreadsheets|2-ST1',
+'ST2|T|Compare graphs|Create and compare graphs of data sets and interpret them in context|2-ST2',
+'ST3|T|Guided investigations|Carry out guided statistical investigations with categorical and discrete data|2-ST1 2-ST2',
+'P1|P|Language of chance|Describe everyday events as likely, unlikely, certain or impossible|',
+'P2|P|Repeat chance experiments|Repeat chance experiments, record outcomes and discuss variation|'],
+'4':[
+'N1|N|Tenths and hundredths|Extend place value to tenths and hundredths using decimal notation|3-N2 3-N3',
+'N2|N|Multiples of 3 to 9|Investigate number sequences of multiples of 3, 4, 6, 7, 8 and 9|3-A3',
+'N3|N|Equivalent fractions|Find equivalent fractions and connect fractions to decimal notation|3-N3',
+'N4|N|Fractions on number lines|Count by quarters, halves and thirds and place them on number lines|3-N3',
+'N5|N|× and ÷ by powers of 10|Multiply and divide natural numbers by multiples and powers of 10|3-N2 3-N5',
+'N6|N|Efficient four operations|Develop efficient strategies for all four operations|3-N4 3-N5 3-A2',
+'N7|N|Rounding and estimation|Use rounding and estimation to check reasonableness, including money|3-N6',
+'N8|N|Change to nearest 5c|Solve purchase and change problems to the nearest 5 cents|3-N7',
+'N9|N|Modelling problems|Use mathematical modelling for additive and multiplicative problems|3-N8',
+'N10|N|Algorithms for number sets|Create algorithms that generate sets of numbers and look for patterns|3-N9',
+'A1|A|Unknowns in + and − equations|Find unknown values in addition and subtraction equations|3-A1',
+'A2|A|Facts to 10 × 10|Recall multiplication facts to 10 × 10 and related division facts|3-A3',
+'M1|M|Scaled instruments|Use scaled and digital instruments to measure, including temperature|3-M2',
+'M2|M|Perimeter and area ideas|Recognise ways of measuring and approximating perimeter and area|3-M2',
+'M3|M|am/pm duration problems|Solve duration problems, including am/pm and converting time units|3-M3 3-M4',
+'M4|M|Name and compare angles|Estimate and compare angles by name, relative to a right angle|3-M5',
+'SP1|S|2D and 3D properties|Explain and compare geometric properties of 2D shapes and 3D objects|3-SP1',
+'SP2|S|Composite shapes|Represent and approximate composite shapes using familiar shapes|3-SP1',
+'SP3|S|Grid references|Create and interpret grid references to locate positions and pathways|3-SP2',
+'SP4|S|Symmetry|Recognise line and rotational symmetry and create symmetrical patterns|3-SP1',
+'ST1|T|Column graphs|Gather data digitally; display in pictographs and column graphs|3-ST1 3-ST2',
+'ST2|T|Shape and variation|Analyse how effective displays are; discuss distribution shape and variation|3-ST2',
+'ST3|T|Statistical investigations|Conduct investigations: record, display, interpret and communicate data|3-ST3',
+'P1|P|Order by likelihood|Order outcomes by likelihood; identify independent and dependent events|3-P1',
+'P2|P|Variation in results|Conduct repeated chance experiments and describe variation in results|3-P2'],
+'5':[
+'N1|N|Decimals beyond 2 places|Order and compare decimals with more than two places, including above one|4-N1',
+'N2|N|Factors and multiples|Express numbers as products of factors; multiples and divisibility|4-N2 4-A2',
+'N3|N|Mixed numerals|Compare and order unit fractions and mixed numerals on number lines|4-N4',
+'N4|N|Percentages|Use percentages for relative size and link them to fractions and decimals|4-N3',
+'N5|N|Add fractions, related denominators|Add and subtract fractions with the same or related denominators|4-N3 4-N4',
+'N6|N|Multiply larger numbers|Multiply larger numbers by one- and two-digit numbers|4-N6 4-N5',
+'N7|N|Division with remainders|Solve division problems, expressing remainders as whole numbers, decimals or fractions|4-N6',
+'N8|N|Estimation checks|Check reasonableness of solutions by estimation, including financial contexts|4-N7',
+'N9|N|Financial planning models|Use modelling for additive and multiplicative problems, including financial plans|4-N9 4-N8',
+'N10|N|Algorithms with loops|Create algorithms with branching and iteration to explore factors and multiples|4-N10',
+'A1|A|Fact families|Explain the link between multiplication and division and build fact families|4-A2',
+'A2|A|Unknowns in × and ÷ equations|Find unknown values in multiplication and division equations|4-A1 4-A2',
+'M1|M|Smaller metric units|Choose metric units for length, mass and capacity; use smaller units for accuracy|4-M1',
+'M2|M|Perimeter and area problems|Solve perimeter and area problems for regular and irregular shapes|4-M2',
+'M3|M|12- and 24-hour time|Compare 12- and 24-hour time and convert between them|4-M3',
+'M4|M|Angles in degrees|Estimate, construct and measure angles in degrees|4-M4',
+'SP1|S|Nets|Connect objects to their nets and build objects from nets|4-SP1',
+'SP2|S|Coordinates|Construct grid coordinate systems; describe position and movement with coordinates|4-SP3',
+'SP3|S|Translate, reflect, rotate|Perform translations, reflections and rotations; identify symmetries|4-SP4',
+'ST1|T|Mode and distribution|Acquire and validate data; report the mode and shape of a distribution|4-ST1 4-ST2',
+'ST2|T|Line graphs|Interpret line graphs showing change over time|4-ST1',
+'ST3|T|Plan investigations|Plan and conduct investigations; choose displays and communicate findings|4-ST3',
+'P1|P|List outcomes|List outcomes of chance experiments; equally and unequally likely outcomes|4-P1',
+'P2|P|Likelihood from frequency|Conduct repeated experiments and estimate likelihoods from frequency|4-P2'],
+'6':[
+'N1|N|Integers|Recognise situations using integers; represent them on number lines and the Cartesian plane|5-SP2 5-N1',
+'N2|N|Primes and special numbers|Prime, composite, square and triangular numbers in calculations|5-N2',
+'N3|N|Order fractions|Compare and order common fractions on one number line|5-N3',
+'N4|N|Add and subtract decimals|Add and subtract decimals using place value; check by estimation|5-N1',
+'N5|N|Add fractions via equivalence|Add and subtract fractions using equivalent fractions|5-N5',
+'N6|N|Decimals × ÷ powers of 10|Multiply and divide decimals by powers of 10 without a calculator|5-N1 5-N6',
+'N7|N|Percentage of a quantity|Find fractions, decimals or percentages of quantities, including discounts|5-N4',
+'N8|N|Approximate rational answers|Approximate solutions to rational number and percentage problems|5-N8',
+'N9|N|Model % problems|Use modelling for rational number and percentage problems|5-N9',
+'A1|A|Pattern rules|Recognise and use rules that generate growing visual and number patterns|5-A1',
+'A2|A|Brackets and order of operations|Find unknowns in equations with brackets and combined operations|5-A2',
+'A3|A|Rule-based algorithms|Design algorithms using rules to generate sets of numbers|5-N10',
+'M1|M|Convert metric units|Convert between common metric units; choose suitable decimal measures|5-M1',
+'M2|M|Rectangle area formula|Establish the area formula for rectangles and apply it|5-M2',
+'M3|M|Timetables|Measure and compare elapsed time; use timetables and itineraries|5-M3',
+'M4|M|Angle relationships|Angles on a line, at a point and vertically opposite to find unknowns|5-M4',
+'SP1|S|Cross-sections and prisms|Compare parallel cross-sections of objects and relate them to prisms|5-SP1',
+'SP2|S|Four quadrants|Locate points in all four quadrants; describe changes when points move|5-SP2',
+'SP3|S|Tessellations|Combine transformations to create tessellations and patterns|5-SP3',
+'ST1|T|Comparative displays|Compare data sets with displays; compare mode, range and shape|5-ST1',
+'ST2|T|Critique media statistics|Critique statistical arguments in the media; evaluate methods and conclusions|5-ST3 5-ST2',
+'ST3|T|Refine investigations|Plan investigations, refine questions, analyse and communicate|5-ST3',
+'P1|P|Probability from 0 to 1|Express probabilities as fractions, decimals or percentages from 0 to 1|5-P1',
+'P2|P|Observed vs expected|Run simulations with more trials; compare observed and expected results|5-P2'],
+'7':[
+'N1|N|Squares and square roots|Perfect squares and square roots, and solving problems with them|6-N2',
+'N2|N|Index notation|Powers of 10 and prime factor form using exponents|6-N2',
+'N3|N|Rationals on number lines|Equivalent rationals; positive and negative rationals on a number line|6-N1 6-N3',
+'N4|N|Rounding decimals|Round decimals to suitable accuracy; estimate to check|6-N8',
+'N5|N|× and ÷ fractions and decimals|Multiply and divide fractions and decimals efficiently|6-N5 6-N6',
+'N6|N|Four operations, fractions|Use all four operations with positive fractions and decimals|6-N4 6-N5',
+'N7|N|One quantity as a %|Percentages of quantities; express one quantity as a percentage of another|6-N7',
+'N8|N|Integer + and −|Compare, order and add and subtract integers|6-N1',
+'N9|N|Ratio|Recognise, represent and solve ratio problems|6-N7',
+'N10|N|Best buys|Model rational number and percentage problems, including best buys|6-N9',
+'A1|A|Variables and substitution|Use variables in formulas and substitute to find unknowns|6-A2',
+'A2|A|Algebraic laws|Associative, commutative and distributive laws to build expressions|6-A2',
+'A3|A|Linear equations|Solve one-variable linear equations; check by substitution|6-A2',
+'A4|A|Read graphs of real data|Interpret relationships shown in graphs of real data|6-SP2 6-A1',
+'A5|A|Tables of values to graphs|Create tables of values from rules and plot them on the Cartesian plane|6-A1 6-SP2',
+'A6|A|Rearrange formulas digitally|Rearrange multi-variable formulas with digital tools|6-A3',
+'M1|M|Triangle and parallelogram area|Derive area formulas for triangles and parallelograms and apply them|6-M2',
+'M2|M|Volume of prisms|Volume of right prisms, including rectangular and triangular|6-M2 6-SP1',
+'M3|M|Pi and circumference|How pi relates circumference, radius and diameter|6-M1',
+'M4|M|Parallel lines and transversals|Angle relationships with parallel lines cut by a transversal|6-M4',
+'M5|M|Angle sum of a triangle|Triangle angle sum is 180°; apply to polygons and unknown angles|6-M4',
+'M6|M|Ratios of length, area, volume|Model ratios of lengths, areas and volumes|6-M2',
+'SP1|S|3D in 2D|Represent 3D objects in 2D and compare representations|6-SP1',
+'SP2|S|Classify polygons|Classify triangles, quadrilaterals and polygons by sides and angles|6-M4',
+'SP3|S|Transformations on coordinates|Effect of translations, reflections and rotations on coordinates|6-SP2 6-SP3',
+'SP4|S|Shape-sorting algorithms|Design algorithms that sort and classify shapes|6-A3',
+'ST1|T|Mean, median, mode, range|Collect numerical data; calculate mean, median, mode and range|6-ST1',
+'ST2|T|Dot and stem-and-leaf plots|Dot plots and stem-and-leaf plots; describe shape, centre, spread|6-ST1',
+'ST3|T|Numerical investigations|Plan investigations and analyse distributions with summary statistics|6-ST3',
+'P1|P|Sample spaces|List sample spaces, assign probabilities and predict frequencies|6-P1',
+'P2|P|Many-trial simulations|Run many-trial experiments and compare predicted and observed results|6-P2'],
+'8':[
+'N1|N|Irrational numbers|Recognise irrational numbers such as pi and non-perfect square roots|7-N1 7-M3',
+'N2|N|Index laws|Apply exponent laws with positive integer and zero exponents|7-N2',
+'N3|N|Recurring decimals|Convert between fractions and terminating or recurring decimals|7-N3',
+'N4|N|Operations with rationals|Four operations with integers and rational numbers|7-N6 7-N8 7-N5',
+'N5|N|% increase and decrease|Percentage increase, decrease and percentage error|7-N7',
+'N6|N|Profit and loss models|Model rational and percentage problems, including profit and loss|7-N10',
+'A1|A|Expand and factorise linear|Create, expand, factorise, rearrange and simplify linear expressions|7-A2',
+'A2|A|Linear graphs and equations|Graph linear relations; solve linear equations and inequalities|7-A3 7-A5',
+'A3|A|Model linear relations|Model linear relations and evaluate the model|7-A4 7-A5',
+'A4|A|Test and debug algorithms|Use algorithms and testing to find and correct errors|7-A6 7-SP4',
+'A5|A|Explore linear functions|Experiment with linear functions using digital tools|7-A5',
+'M1|M|Composite area|Area and perimeter of irregular and composite shapes|7-M1',
+'M2|M|Volume and capacity|Volume and capacity of right prisms with suitable units|7-M2',
+'M3|M|Circle circumference and area|Use formulas for circumference and area of circles|7-M3',
+'M4|M|Time zones|Time problems with 12- and 24-hour time across time zones|6-M3',
+'M5|M|Rates|Use rates to compare quantities measured in different units|7-N9',
+'M6|M|Pythagoras|Use Pythagoras’ theorem to find side lengths of right-angled triangles|7-N1 7-SP2',
+'M7|M|Speed and rate models|Model ratios and rates, including constant speed and finance|7-M6 7-N9',
+'SP1|S|Congruence and similarity|Conditions for congruent and similar triangles|7-SP2 7-SP3',
+'SP2|S|Prove quadrilateral properties|Prove quadrilateral properties using congruence and angle facts|7-SP2 7-M4 7-M5',
+'SP3|S|3D coordinates|Describe positions using a three-dimensional Cartesian system|7-SP3 7-SP1',
+'SP4|S|Congruence algorithms|Design and test algorithms that identify congruent or similar shapes|7-SP4',
+'ST1|T|Population vs sample|Distinguish populations from samples; data collection methods|7-ST3',
+'ST2|T|Random sampling|Analyse distributions from random and non-random samples|7-ST2',
+'ST3|T|Sample size effects|Variation across random samples and the effect of sample size|7-ST1 7-P2',
+'ST4|T|Inference from samples|Plan sample-based investigations; make inferences with uncertainty|7-ST3',
+'P1|P|Complementary events|Use complementary events summing to 1 to calculate probabilities|7-P1',
+'P2|P|Two-way tables, trees, Venn|List outcomes for two events with two-way tables, trees and Venn diagrams|7-P1',
+'P3|P|Compound events by simulation|Estimate compound event probabilities by simulation|7-P2'],
+'9':[
+'N1|N|Real number system|Real numbers include rational and irrational numbers|8-N1 8-N3',
+'A1|A|Index laws with variables|Exponent laws with integer and zero exponents, extended to variables|8-N2 8-A1',
+'A2|A|Expand, factorise quadratics|Expand expressions; factorise monic quadratics|8-A1',
+'A3|A|Sketch linear graphs|Sketch linear graphs from two points; solve linear equations|8-A2',
+'A4|A|Gradient, midpoint, distance|Gradient, midpoint and distance between points|8-A2 8-M6',
+'A5|A|Quadratic graphs|Graph quadratics; solve monic quadratic equations several ways|8-A5 8-A1',
+'A6|A|Model change, simple interest|Model change, including simple interest, with linear or quadratic functions|8-A3 8-N5',
+'A7|A|Parameters change graphs|How changing parameters changes graphs|8-A5',
+'M1|M|Cylinders, surface area|Volume and surface area of prisms, cylinders and composites|8-M2 8-M3',
+'M2|M|Scientific notation|Very small and very large measurements in scientific notation|8-N2',
+'M3|M|Right-triangle trigonometry|Solve problems with angles, scale, similarity, Pythagoras and trigonometry|8-M6 8-SP1',
+'M4|M|Measurement error|Absolute, relative and percentage measurement error|8-N5',
+'M5|M|Direct proportion|Model direct proportion, rates, ratio and scale|8-M7 8-M5',
+'SP1|S|Trig ratios from similarity|Sine, cosine and tangent are constant for an angle (by similarity)|8-SP1',
+'SP2|S|Enlargement|Apply enlargement and describe it with similarity language|8-SP1',
+'SP3|S|Geometric algorithms|Algorithms based on geometric constructions and theorems|8-SP4',
+'ST1|T|Estimate population means|Judge surveys; estimate population means and medians|8-ST1 8-ST4',
+'ST2|T|Sampling bias|How sampling and representation choices affect results|8-ST2',
+'ST3|T|Compare distributions|Comparative plots and summary statistics; shape and outliers|8-ST3',
+'ST4|T|Choose displays|Choose and justify displays for data type and context|8-ST2',
+'ST5|T|Strength of evidence|Plan investigations and discuss strength of evidence|8-ST4',
+'P1|P|With and without replacement|Two-step experiments with and without replacement|8-P2',
+'P2|P|And / or events|Estimate “and” and “or” probabilities from relative frequencies|8-P2 8-P1',
+'P3|P|Design simulations|Design simulations to estimate probabilities|8-P3'],
+'10':[
+'N1|N|Approximation error|How rounding in repeated calculations affects results|9-N1',
+'A1|A|Common factors|Factorise by taking out a common factor|9-A2',
+'A2|A|Index laws on products|Simplify algebraic products and quotients with index laws|9-A1',
+'A3|A|Algebraic fractions|Four operations with simple algebraic fractions|9-A2 8-N4',
+'A4|A|Binomial products|Expand binomial products; factorise monic quadratics|9-A2',
+'A5|A|Rearrange formulas|Substitute into and rearrange formulas|9-A3',
+'A6|A|Code with data structures|Implement algorithms using data structures in pseudocode or code|8-A4',
+'A7|A|Linear equation problems|Solve problems with linear equations, including from formulas|9-A3',
+'A8|A|Linear inequalities|Solve linear inequalities and graph them on a number line|8-A2',
+'A9|A|Simultaneous equations|Solve simultaneous linear equations algebraically and graphically|9-A3',
+'A10|A|Parallel and perpendicular|Gradients of parallel and perpendicular lines|9-A4',
+'A11|A|Non-linear relations|Quadratic, reciprocal, circle and exponential graphs and equations|9-A5 9-A7',
+'A12|A|Equations with fractions|Solve linear equations with algebraic fractions|9-A3',
+'A13|A|Quadratic equations|Solve quadratic equations, including the null factor law|9-A5 9-A2',
+'A14|A|Exponential equations|Solve simple exponential equations|9-A1',
+'A15|A|Growth and decay|Inverse proportion, growth and decay, compound interest|9-A6 9-M5',
+'A16|A|Numerical solving|Solve equations graphically or by guess-check-refine|9-A5',
+'M1|M|Composite solids|Surface area and volume of composite objects|9-M1',
+'M2|M|Logarithmic scales|Interpret and use logarithmic scales|9-M2',
+'M3|M|Elevation and depression|Pythagoras and trigonometry, including angles of elevation and depression|9-M3 9-SP1',
+'M4|M|Proportion and error|Direct and inverse proportion; effect of measurement error|9-M5 9-M4',
+'SP1|S|Geometric proof|Deductive reasoning and proofs for plane shapes|8-SP2 9-SP2',
+'SP2|S|Networks|Interpret networks and their connectedness|9-SP3',
+'ST1|T|Quartiles and boxplots|Quartiles, IQR, boxplots and histograms for continuous data|9-ST3',
+'ST2|T|Scatterplots|Scatterplots, lines of fit, strength and direction|9-ST4 9-A3',
+'ST3|T|Two-way tables of data|Two-way tables and relationships between categorical variables|9-ST4 8-P2',
+'ST4|T|Bias and ethics in media|Analyse statistical claims in the media, including bias and ethics|9-ST2',
+'ST5|T|Bivariate investigations|Plan and conduct bivariate investigations; evaluate limitations|9-ST5',
+'P1|P|Conditional probability|“Given” and “if … then” statements; conditional probability|9-P2',
+'P2|P|Independence|Two- and three-step experiments; investigate independence|9-P1 9-P3'],
+'10A':[
+'N1|N|Surds|Define rational and irrational numbers; work with surds|9-N1',
+'N2|N|Fractional indices|Operate with fractional exponents and surds|10-A2',
+'N3|N|Logarithm laws|Establish and apply logarithm laws and log scales|10-A14 10-M2',
+'A1|A|Factor and remainder theorems|Polynomials; factor and remainder theorems|10-A4',
+'A2|A|Algorithms and simulations|Use algorithms and simulations to solve problems|10-A6',
+'A3|A|Rational coefficients|Simplify linear expressions with rational coefficients; solve equations|10-A12',
+'A4|A|Exponential ↔ logarithm|Inverse relationship between exponential and log functions|10-A14 10-A11',
+'A5|A|Transform graphs|Sketch parabolas, hyperbolas, circles, exponentials and their transformations|10-A11',
+'A6|A|Polynomial curves|Sketch polynomial curves and describe their features|10-A11 10-A13',
+'A7|A|Non-monic quadratics|Factorise non-monic quadratics; solve in context|10-A4 10-A13',
+'A8|A|Function notation|Function notation; dependent and independent variables|10-A11',
+'A9|A|Non-linear simultaneous|Linear and non-linear simultaneous equations|10-A9 10-A16',
+'A10|A|Function conjectures|Explore functions digitally and test conjectures|10-A11',
+'M1|M|Pyramids, cones, spheres|Surface area and volume of pyramids, cones and spheres|10-M1',
+'M2|M|Rate of change limits|Small changes, average rate of change and limiting values|10-A10 9-A4',
+'SP1|S|Circle theorems|Prove and apply circle theorems: chords, tangents, radii|10-SP1',
+'SP2|S|Sine and cosine rules|Sine, cosine and area rules for any triangle|10-M3',
+'SP3|S|Unit circle|Define sine, cosine and tangent with the unit circle; graph them|10-M3',
+'SP4|S|Trig equations|Solve simple trigonometric equations|10-M3',
+'SP5|S|3D trigonometry|Pythagoras and trigonometry in three dimensions|10-M3 8-SP3',
+'SP6|S|Spatial algorithms|Design and refine spatial algorithms with digital tools|9-SP3',
+'ST1|T|Standard deviation|Mean and standard deviation; effect of outliers|10-ST1',
+'ST2|T|Choose measures of spread|Judge which measure of spread suits a distribution|10-ST1',
+'ST3|T|Lines of best fit digitally|Fit lines to bivariate data with digital tools; predict|10-ST2',
+'P1|P|Counting and factorials|Counting principles and factorial notation|10-P2',
+'P2|P|Evaluate study reports|Investigate how reported studies were planned and run|10-ST5 10-ST4'],
+U12:[
+'F1|A|Functions and inverses|Function notation, domain and range; inverse functions and their graphs (AoS 1)|10A-A8 10-A11',
+'F2|A|Power and polynomial graphs|Graphs of power functions and low-degree polynomials and their transformations (AoS 1)|10A-A5 10A-A6',
+'F3|A|Circular functions|Unit circle, radians, exact values, sin/cos/tan graphs and transformations (Unit 2 AoS 1)|10A-SP3 10A-SP4',
+'F4|A|Exponentials and logarithms|Exponential and logarithmic functions, their graphs and laws (Unit 2 AoS 1)|10A-A4 10A-N3 10A-N2',
+'A1|A|Polynomial theorems|Remainder, factor and rational root theorems; solving polynomial equations (AoS 2)|10A-A1 10A-A7',
+'A2|A|Linear systems|Simultaneous linear equations and their geometric meaning (AoS 2)|10-A9 10A-A9',
+'A3|A|Transformations of the plane|Dilations, reflections and translations of basic functions (AoS 2)|10A-A5',
+'C1|C|Rates of change|Average and instantaneous rates of change; gradient of a tangent (Unit 1 AoS 3)|10A-M2 10-A10',
+'C2|C|Differentiating polynomials|Derivative from first principles; limits, continuity, rules for polynomials (Unit 2 AoS 3)|10A-M2 10A-N2',
+'C3|C|Stationary points and max/min|Stationary points, max/min problems, Newton’s method (Unit 2 AoS 3)|10-A13 10A-A6',
+'C4|C|Antidifferentiation|Anti-derivatives with boundary conditions; straight-line motion (Unit 2 AoS 3)|10A-M2',
+'P1|P|Random experiments|Sample spaces, random variables and simulation (Unit 1 AoS 4)|10-P2 9-P3',
+'P2|P|Counting and combinations|Addition and multiplication principles; combinations (Unit 1 AoS 4)|10A-P1',
+'P3|P|Conditional probability rules|Addition rule, conditional probability, independence, law of total probability (Unit 2 AoS 4)|10-P1 10-P2 10-ST3'],
+U34:[
+'F1|A|Graphs of all function families|Polynomial, power, exponential, log and circular graphs with transformations (AoS 1)|U12-F2 U12-F3 U12-F4 U12-A3',
+'F2|A|Combined and inverse functions|Sums, products, composites and inverse functions (AoS 1)|U12-F1',
+'A1|A|Solving equations|Polynomial, exponential, log and circular equations; literal equations and parameters (AoS 2)|U12-A1 U12-F3 U12-F4 U12-A2',
+'A2|A|Functional equations|Composition and functional equations (AoS 2)|U12-F1',
+'C1|C|Rules of differentiation|Derivatives of exponential, log and circular functions; chain, product, quotient rules (AoS 3)|U12-C2 U12-F3 U12-F4',
+'C2|C|Applications of derivatives|Tangents, normals, optimisation, Newton’s method (AoS 3)|U12-C3',
+'C3|C|Integration|Antiderivatives, definite integrals, fundamental theorem, trapezium rule (AoS 3)|U12-C4',
+'C4|C|Area and average value|Areas under and between curves; average value of a function (AoS 3)|U12-C4',
+'P1|P|Discrete random variables|Discrete distributions, mean and variance; Bernoulli and binomial (AoS 4)|U12-P1 U12-P2 U12-P3',
+'P2|P|Continuous random variables|Probability density functions; the normal distribution (AoS 4)|U12-P1 10A-ST1',
+'ST1|T|Sample proportions|Distribution of sample proportions; confidence intervals for proportions (AoS 4)|10A-ST1 9-ST1 U12-P1'],
+FO12:[
+'N1|N|Number, ratio and rates|Integers, fractions, decimals, ratios, percentages and rates; estimating and checking (Unit 1)|8-N4 8-N5 8-M5',
+'A1|A|Formulas and equations|Build and use formulas, manipulate expressions and solve equations (Unit 2)|8-A1 9-A3',
+'M1|M|Units, scales and time|Metric units and conversions, reading scales, time, dates and timetables (Unit 1)|6-M1 8-M4',
+'M2|M|Shapes, plans and maps|Describe shapes and objects; read plans, models and maps (Unit 2)|7-SP1 9-SP2',
+'M3|M|Speed, distance, travel time|Routes, speeds, distances and travel times (Unit 2)|8-M7',
+'ST1|T|Display and interpret data|Collect and display categorical and numerical data and summarise findings (Unit 1)|9-ST4',
+'ST2|T|Compare data sets|Charts, mean, median, mode, range and IQR to compare data sets (Unit 2)|9-ST3 10-ST1',
+'D1|D|Personal finance|Bills, banking, pay and payslips, tax, superannuation, fees and interest (Unit 1)|8-N5 9-A6',
+'D2|D|Consumer decisions|Compare products, money across life stages, HECS-HELP, inflation and wage trends (Unit 2)|8-N6 9-A6'],
+FO34:[
+'N1|N|Number and computation|Notation, operations, number facts and computation in context|FO12-N1',
+'N2|N|Percentages, ratio and error|Percentages, ratios, proportion, percentage error, rounding and significant figures|FO12-N1 9-M4',
+'A1|A|Formulas and pricing models|Transpose formulas, solve simultaneous equations, model pricing|FO12-A1',
+'M1|M|Area, volume and density|Area, surface area, volume, capacity, density; conversions and measurement error|FO12-M1 9-M1',
+'M2|M|Geometry and Pythagoras|Shape properties, transformations, symmetry, similarity, Pythagoras’ theorem|FO12-M2 8-M6',
+'M3|M|Maps, plans and diagrams|Read and use maps, plans and diagrams|FO12-M2 FO12-M3',
+'ST1|T|Statistical cycle|Collect, organise and graph data; read charts; relative frequency|FO12-ST1',
+'ST2|T|Centre, spread, std deviation|Measures of centre and spread, including standard deviation, to draw conclusions|FO12-ST2',
+'ST3|T|Misleading data|Trends in financial and economic data; errors and misrepresentation|FO12-ST2 10-ST4',
+'D1|D|Business maths|Invoices, BAS, superannuation, leave entitlements and tax|FO12-D1',
+'D2|D|Interest and loans|Simple and compound interest and loan repayments|FO12-D2 10-A15',
+'D3|D|Household costs|Insurance, phone plans, rent and other personal payments|FO12-D2'],
+GE12:[
+'A1|A|Linear models|Linear functions and models, simultaneous equations, piecewise linear graphs (Unit 1)|10-A9 9-A3',
+'A2|A|Variation and linearising|Direct and inverse variation; transforming data to linearity (Unit 2)|10-M4 10-A11',
+'M1|M|Measurement and similarity|Accuracy, similar figures, scale factors, perimeter, area and volume (Unit 2)|9-SP2 10-M1',
+'M2|M|Trigonometry and bearings|Right-angled trigonometry, sine and cosine rules, bearings (Unit 2)|10-M3 10A-SP2',
+'ST1|T|Summarise numerical data|Data types, displays, summary statistics, boxplots, outliers, comparing distributions (Unit 1)|10-ST1',
+'ST2|T|Scatterplots and fit|Association between numerical variables; lines of good fit for prediction (Unit 2)|10-ST2',
+'D1|D|Sequences and recurrence|Arithmetic and geometric sequences; first-order recurrence relations (Unit 1)|9-A6 10-A15',
+'D2|D|Financial maths|Interest, depreciation, percentages and purchase options (Unit 1)|8-N5 10-A15',
+'D3|D|Matrices|Matrix types, operations, inverses and transition matrices (Unit 1)|10-A9',
+'D4|D|Graphs and networks|Euler’s formula, walks, paths, cycles, shortest paths, spanning trees (Unit 2)|10-SP2'],
+GE34:[
+'ST1|T|Distributions and z-scores|Shape, centre and spread, boxplots, z-scores and the normal model (Unit 3)|GE12-ST1 10A-ST1',
+'ST2|T|Association|Association for categorical and numerical variables; correlation and causation (Unit 3)|GE12-ST2 10-ST3',
+'ST3|T|Regression and residuals|Least squares regression, residuals and data transformations (Unit 3)|GE12-ST2 GE12-A2',
+'ST4|T|Time series|Trend, seasonality, smoothing and forecasting (Unit 3)|GE12-ST1 GE12-ST2',
+'D1|D|Recursion and finance|Depreciation, compound interest, reducing-balance loans, annuities, perpetuities (Unit 3)|GE12-D1 GE12-D2',
+'D2|D|Matrix arithmetic|Matrix arithmetic, inverses, binary and permutation matrices (Unit 4)|GE12-D3',
+'D3|D|Transition matrices|State matrices, Markov chains, Leslie matrices, steady state (Unit 4)|GE12-D3',
+'D4|D|Networks and paths|Eulerian and Hamiltonian paths, directed graphs (Unit 4)|GE12-D4',
+'D5|D|Trees and shortest paths|Minimum spanning trees; Prim’s and Dijkstra’s algorithms (Unit 4)|GE12-D4',
+'D6|D|Flow and matching|Maximum flow and minimum cut; bipartite matching, Hungarian algorithm (Unit 4)|GE12-D4',
+'D7|D|Critical path analysis|Scheduling: earliest and latest start times, float and crashing (Unit 4)|GE12-D4'],
+SP12:[
+'N1|N|Proof and number|Number systems, divisibility, primes, surds, proof techniques and induction (Unit 1)|10A-N1 9-N1',
+'N2|N|Complex numbers|Complex arithmetic, the Argand diagram, modulus, quadratics over C (Unit 2)|10A-A7 10A-N1',
+'A1|A|Advanced graphs|Reciprocal and inverse trig graphs, conics, polar and parametric graphs (Unit 2)|U12-F3 10A-A5',
+'S1|S|Trig identities, arcs, sectors|Sine and cosine rules, arcs and sectors, trigonometric identities (Unit 2)|10A-SP2 U12-F3',
+'S2|S|Matrix transformations|Transformations by matrices, composites, effect on area (Unit 2)|U12-A3',
+'S3|S|Vectors in the plane|Vector operations, scalar product, projections and vector proofs (Unit 2)|10A-SP2 9-A4',
+'ST1|T|Sampling distributions|Simulation, simple random sampling, sample means and proportions (Unit 2)|10A-ST1 9-P3',
+'D1|D|Logic and algorithms|Logic, truth tables, Boolean algebra, circuits and pseudocode (Unit 1)|10A-A2',
+'D2|D|Sequences and series|Arithmetic and geometric sequences, limiting sums, recurrence relations (Unit 1)|10-A15',
+'D3|D|Combinatorics|Pigeonhole, inclusion-exclusion, permutations, combinations, Pascal’s triangle (Unit 1)|10A-P1',
+'D4|D|Matrices|Matrix algebra and matrix equations (Unit 1)|10-A9',
+'D5|D|Graph theory|Connectedness, Euler and Hamiltonian paths and circuits, graph proofs (Unit 1)|10-SP2'],
+SP34:[
+'N1|N|Complex numbers in polar form|Polar form, De Moivre’s theorem, roots of unity, fundamental theorem of algebra|SP12-N2 U12-F3',
+'A1|A|Rational functions|Rational functions, partial fractions, points of inflection, sketching|SP12-A1 U34-F1',
+'C1|C|Implicit and related rates|Chain rule, related rates, implicit differentiation, second derivatives|U34-C1',
+'C2|C|Integration techniques|Integration techniques; areas, volumes of revolution and arc length|U34-C3',
+'C3|C|Differential equations|Slope fields, separation of variables, Euler’s method|U34-C3 SP12-D2',
+'C4|C|Kinematics|Rectilinear motion: displacement, velocity and acceleration|U34-C2 U12-C4',
+'S1|S|Vectors and proof|Vector arithmetic, linear independence, scalar product, projections, geometric proofs|SP12-S3',
+'S2|S|Lines and planes|Vector, Cartesian and parametric equations of lines and planes|SP12-S3 10A-SP5',
+'S3|S|Vector calculus|Position, velocity and acceleration vectors; vector differentiation and integration|U34-C1 SP12-S3',
+'ST1|T|Combining random variables|Linear combinations of random variables; distribution of sample means|U34-P2 SP12-ST1',
+'ST2|T|Hypothesis testing|Confidence intervals for means; one- and two-tailed hypothesis tests|U34-ST1 SP12-ST1',
+'D1|D|Logic and proof|Proof across divisibility, inequalities, graphs, combinatorics and induction|SP12-N1 SP12-D1']
+};
+// within-column links for Units 3 & 4
+const EXTRA=[['U34-C1','U34-C2'],['U34-C3','U34-C4'],['U34-C3','U34-P2'],['U34-P1','U34-ST1']];
+
+const N={},byCol={};
+COLS.forEach(([k],ci)=>{byCol[k]={};(D[k]||[]).forEach(s=>{const [sh,st,lab,desc,pre]=s.split('|');const id=k+'-'+sh;
+ const n={id,k,ci,st,lab,desc,pre:pre?pre.split(' '):[],next:[],code:codeOf(k,sh)};N[id]=n;(byCol[k][st]=byCol[k][st]||[]).push(n);});});
+EXTRA.forEach(([a,b])=>N[b].pre.push(a));
+for(const n of Object.values(N))n.pre=n.pre.filter(p=>N[p]).map(p=>(N[p].next.push(n.id),p));
+function codeOf(k,sh){const c=COLS.find(c=>c[0]===k);if(c[3])return c[2];
+ const m=sh.match(/^([A-Z]+)(\d+)$/);return 'VC2M'+k+m[1]+String(m[2]).padStart(2,'0');}
+
+// layout
+const W=180,H=48,GX=70,GY=8,LX=44,TOP=56,PAD=14;
+const stage=document.getElementById('stage'),svg=document.getElementById('edges'),sizer=document.getElementById('sizer'),wrap=document.getElementById('wrap');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const son={FO:true,GE:true,ME:true,SP:true};
+try{const v=JSON.parse(localStorage.getItem('mm-studies'));if(v)Object.assign(son,v);}catch(e){}
+let TW=0,TH=0,paths=[],vis=new Set();
+function build(){
+ const cols=COLS.filter(c=>!c[3]||son[c[3]]);vis=new Set();
+ const laneY={},laneH={};let y=TOP;
+ LANES.forEach(l=>{const mx=Math.max(1,...cols.map(([k])=>(byCol[k][l]||[]).length));laneY[l]=y;laneH[l]=mx*(H+GY)-GY+PAD*2;y+=laneH[l];});
+ TW=LX+cols.length*(W+GX)+20;TH=y+10;
+ let html='';
+ LANES.forEach(l=>{html+=`<div class="laneb" style="top:${laneY[l]}px;height:${laneH[l]}px;width:${TW}px"></div><div class="lanel" style="--c:var(--${l});top:${laneY[l]}px;height:${laneH[l]}px;width:28px">${STR[l]}</div>`;});
+ cols.forEach(([k,t,s,st],vi)=>{const x=LX+vi*(W+GX);
+  const sub=st?STUDY[st]+(k.endsWith('12')?' 1&2':' 3&4'):(k==='F'?'Foundation':'');
+  html+=`<div class="colh${st?' vce':''}" style="left:${x-GX/2}px;width:${W+GX}px" title="${esc(s)}">${esc(t)}<small>${esc(sub)}</small></div>`;
+  LANES.forEach(l=>(byCol[k][l]||[]).forEach((n,i)=>{n.x=x;n.vi=vi;n.y=laneY[l]+PAD+i*(H+GY);vis.add(n.id);
+   html+=`<div class="n" id="n_${n.id}" data-id="${n.id}" tabindex="0" style="--c:var(--${n.st});left:${n.x}px;top:${n.y}px;width:${W}px" title="${esc(n.desc)}"><b>${esc(n.lab)}</b></div>`;}));});
+ let ep='';
+ for(const n of Object.values(N))if(vis.has(n.id))for(const p of n.pre){if(!vis.has(p))continue;const a=N[p];let d;
+  if(a.vi===n.vi){const x=a.x+W,y1=a.y+H/2,y2=n.y+H/2;d=`M${x} ${y1}C${x+40} ${y1} ${x+40} ${y2} ${x} ${y2}`;}
+  else{const x1=a.x+W,y1=a.y+H/2,x2=n.x,y2=n.y+H/2,c=Math.max(30,(x2-x1)*.45);d=`M${x1} ${y1}C${x1+c} ${y1} ${x2-c} ${y2} ${x2} ${y2}`;}
+  ep+=`<path d="${d}" data-a="${a.id}" data-b="${n.id}" style="stroke:var(--${a.st})"/>`;}
+ stage.innerHTML=`<svg id="edges" width="${TW}" height="${TH}">${ep}</svg>`+html;
+ stage.style.width=TW+'px';stage.style.height=TH+'px';
+ paths=[...stage.querySelectorAll('path')];
+}
+build();
+
+// zoom
+let z=1;
+function setZ(v){z=Math.min(1.6,Math.max(.2,v));stage.style.transform=`scale(${z})`;sizer.style.width=TW*z+'px';sizer.style.height=TH*z+'px';}
+const fit=()=>setZ((wrap.clientHeight-4)/TH);
+setZ(window.innerWidth<700?.7:1);
+document.getElementById('zi').onclick=()=>setZ(z*1.2);
+document.getElementById('zo').onclick=()=>setZ(z/1.2);
+document.getElementById('zf').onclick=fit;
+
+// VCE study picker
+const sBox=document.getElementById('studies');
+function studies(){sBox.innerHTML='<span>VCE studies shown:</span>'+Object.keys(STUDY).map(k=>`<button class="study" data-s="${k}" aria-pressed="${son[k]}">${STUDY[k]}</button>`).join('');}
+sBox.addEventListener('click',e=>{const b=e.target.closest('.study');if(!b)return;son[b.dataset.s]=!son[b.dataset.s];
+ try{localStorage.setItem('mm-studies',JSON.stringify(son));}catch(e){}
+ studies();build();setZ(z);if(pinned&&vis.has(pinned))select(pinned);else{pinned=null;clearHL();intro();}});
+studies();
+
+// highlight
+const walk=(id,key,set)=>{for(const p of N[id][key])if(!set.has(p)){set.add(p);walk(p,key,set);}return set;};
+let pinned=null;
+// importance: number of prerequisite routes from a skill to the target, ranked within its year column
+function importance(id,anc){const memo={[id]:1};
+ const f=x=>{if(x in memo)return memo[x];memo[x]=0;let s=0;for(const y of N[x].next)if((y===id||anc.has(y))&&vis.has(y))s+=f(y);return memo[x]=s;};
+ const byV={};for(const a of anc)if(vis.has(a)){f(a);(byV[N[a].vi]=byV[N[a].vi]||[]).push(a);}
+ const lev={};for(const v in byV){const L=byV[v],cnt=L.length;
+  for(const a of L){const r=L.filter(b=>memo[b]>memo[a]).length,pc=r/cnt;let l=pc<1/3?3:pc<2/3?2:1;if(N[id].pre.includes(a))l=Math.max(l,2);lev[a]=l;}}
+ return {lev,paths:memo,byV};}
+let IMP=null;
+function show(id){const anc=walk(id,'pre',new Set()),des=walk(id,'next',new Set());
+ IMP=importance(id,anc);
+ stage.classList.add('hl');document.body.classList.add('hl-on');
+ for(const el of stage.querySelectorAll('.n')){const i=el.dataset.id,l=IMP.lev[i]||0;el.classList.toggle('self',i===id);el.classList.toggle('anc',anc.has(i));el.classList.toggle('des',des.has(i));
+  el.classList.toggle('i3',l===3);el.classList.toggle('i2',l===2);el.classList.toggle('i1',l===1);}
+ for(const p of paths){const a=p.dataset.a,b=p.dataset.b;p.classList.toggle('anc',(b===id||anc.has(b))&&anc.has(a));p.classList.toggle('des',(a===id||des.has(a))&&des.has(b));}}
+function clearHL(){stage.classList.remove('hl');document.body.classList.remove('hl-on');IMP=null;for(const el of stage.querySelectorAll('.self,.anc,.des'))el.classList.remove('self','anc','des','i1','i2','i3');for(const p of paths)p.classList.remove('anc','des');applySearch();}
+const colName=k=>COLS.find(c=>c[0]===k);
+const LV=['','Low','Medium','High'];
+const item=id=>{const n=N[id];if(!vis.has(id))return '';const l=IMP&&IMP.lev[id];return `<li><button data-go="${n.id}" style="--c:var(--${n.st})">${esc(n.lab)}${l?`<span class="imp">· ${LV[l]}</span>`:''}<br><small>${esc(colName(n.k)[1])} · ${esc(STR[n.st])}</small></button></li>`;};
+const panel=document.getElementById('panel');
+function intro(){panel.className='closed';panel.innerHTML=`<h2>How to read this map</h2><p>Each box is one content description from the curriculum, shortened. Columns run from Prep (left) to Year 12 (right). Years 11 and 12 have a column for each VCE study: Foundation, General, Methods and Specialist Mathematics. Use the VCE study buttons to show only the ones you want. Rows are the strands.</p><p>Tap a skill to see its full description, the skills it <b style="color:var(--anc)">builds on</b> and the skills it <b style="color:var(--des)">leads to</b>. The whole chain lights up on the map.</p><p>When you select a skill, every earlier skill it depends on is shaded by importance: <b>high</b>, <b>medium</b> or <b>low</b>, compared with the other skills in the same year. Importance counts how many prerequisite routes on the map run through that skill to the one you picked. Pick a Year 12 skill to see which earlier topics matter most for it.</p><p>Tap a strand button to fade the others, or search for a topic.</p><p class="note">Skills are paraphrased from the VCAA Victorian Curriculum Mathematics Version 2.0 (F–10, including 10A) and the VCE Mathematics Study Design (2023) and VCAA planning pages for Foundation, General, Methods and Specialist Mathematics. VCAA does not publish skill-to-skill links: the links here are a teaching interpretation and are not official. 10A is the usual pathway into Methods and Specialist. Specialist assumes Methods is taken alongside it, so it links to Methods skills from the same year.</p>`;}
+function keyF(id){if(!IMP)return '';const vs=Object.keys(IMP.byV).map(Number).sort((a,b)=>a-b);if(!vs.length)return '';
+ const top=vs.map(v=>IMP.byV[v].slice().sort((a,b)=>IMP.paths[b]-IMP.paths[a])[0]);
+ return `<h3 style="color:var(--anc)">Most important skill in each earlier year</h3><p class="note" style="margin:0 0 8px">Ranked by how many prerequisite routes on this map run from the skill to the selected one. On the map, each year's skills are shaded high, medium or low against the others in that year. Direct prerequisites are always at least medium.</p><ul>${top.map(item).join('')}</ul>`;}
+function select(id){pinned=id;const n=N[id];show(id);
+ panel.className='';panel.innerHTML=`<button class="tool x" id="px" aria-label="Close">✕</button><span class="tag" style="--c:var(--${n.st})">${esc(STR[n.st])}</span> <span class="code">${esc(colName(n.k)[2])}</span><h2>${esc(n.lab)}</h2><p>${esc(n.desc)}</p><p class="code">${esc(n.code)}</p>
+ <h3 style="color:var(--anc)">Builds on</h3>${n.pre.some(i=>vis.has(i))?'<ul>'+n.pre.map(item).join('')+'</ul>':'<p class="empty">A starting point: no earlier skill linked.</p>'}
+ ${keyF(id)}
+ <h3 style="color:var(--des)">Leads to</h3>${n.next.some(i=>vis.has(i))?'<ul>'+n.next.map(item).join('')+'</ul>':'<p class="empty">No later skill linked among the studies shown.</p>'}`;}
+function center(id){const n=N[id];wrap.scrollTo({left:n.x*z-wrap.clientWidth/2+W*z/2,top:n.y*z-wrap.clientHeight/2,behavior:'smooth'});}
+stage.addEventListener('mouseover',e=>{const el=e.target.closest('.n');if(el&&!pinned)show(el.dataset.id);});
+stage.addEventListener('mouseleave',()=>{if(!pinned)clearHL();});
+stage.addEventListener('click',e=>{const el=e.target.closest('.n');if(el)select(el.dataset.id);else{pinned=null;clearHL();intro();}});
+stage.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const el=e.target.closest('.n');if(el){e.preventDefault();select(el.dataset.id);}}});
+panel.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){select(b.dataset.go);center(b.dataset.go);}if(e.target.id==='px'){pinned=null;clearHL();intro();}});
+document.getElementById('clr').onclick=()=>{pinned=null;q.value='';Object.keys(on).forEach(k=>on[k]=true);chips();clearHL();intro();};
+
+// strand filter + search
+const on={};LANES.forEach(l=>on[l]=true);
+const chipBox=document.getElementById('chips');
+function chips(){chipBox.innerHTML=LANES.map(l=>`<button class="chip" data-l="${l}" aria-pressed="${on[l]}" style="--c:var(--${l})">${STR[l]}</button>`).join('');applySearch();}
+chipBox.addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const l=b.dataset.l,all=LANES.every(x=>on[x]);
+ if(all){LANES.forEach(x=>on[x]=x===l);}else{on[l]=!on[l];if(!LANES.some(x=>on[x]))LANES.forEach(x=>on[x]=true);}chips();});
+const q=document.getElementById('q');
+function applySearch(){const t=q.value.trim().toLowerCase();let first=null;
+ for(const el of stage.querySelectorAll('.n')){const n=N[el.dataset.id];const m=!t||(n.lab+' '+n.desc+' '+n.code).toLowerCase().includes(t);
+  el.classList.toggle('off',!on[n.st]||!m);el.classList.toggle('hit',!!t&&m);if(t&&m&&on[n.st]&&!first)first=n.id;}
+ return first;}
+let qt;q.addEventListener('input',()=>{clearTimeout(qt);qt=setTimeout(()=>{const f=applySearch();if(f)center(f);},200);});
+chips();intro();
+}
+</script>
+</body>
+</html>
