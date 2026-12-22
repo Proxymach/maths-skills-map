@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Maths skills map</title>
-<meta name="description" content="An interactive map of Victorian Curriculum Mathematics skills from Foundation (Prep) to Level 10A and the four VCE Mathematics studies (Foundation, General, Mathematical Methods, Specialist), Units 1 to 4.">
+<meta name="description" content="An interactive map of Victorian Curriculum Mathematics skills from Foundation (Prep) to Level 10A and the four VCE Mathematics studies (Foundation, General, Mathematical Methods, Specialist), Units 1 to 4. Each year level is a column and each strand is a coloured row; lines link each skill to the skills it builds on. Pinch or use the zoom buttons to move from the whole curriculum down to single skills. Tap a skill to open its branch view, which redraws the map with only that skill and the skills it builds on and leads to; filter by strand or VCE study, or search. Selecting a skill shades every earlier skill by how important it is to that skill (high, medium, low). Also known as a curriculum map, learning progression or skill dependency graph.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -17,9 +17,20 @@
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column}
-header{padding:16px max(2.5vw,16px) 10px;border-bottom:1px solid var(--line)}
-h1{font-size:clamp(26px,3.4vw,40px);line-height:1.05;margin:0 0 4px;font-weight:800;letter-spacing:-.01em}
-header p{margin:0 0 10px;color:var(--mut);font-size:15px;max-width:80ch}
+header{padding:8px max(1.5vw,12px);border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+h1{font-size:20px;line-height:1.1;margin:0;font-weight:800;white-space:nowrap}
+h1 small{font-weight:600;color:var(--mut);font-size:15px}
+#filters{display:flex;flex-direction:column;gap:8px}#filters[hidden]{display:none}
+.float{position:absolute;z-index:6;display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:color-mix(in srgb,var(--bg) 92%,transparent);border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 4px 16px rgba(0,0,0,.12)}
+#zoom{right:12px;bottom:12px}
+#zpct{min-width:62px}
+#legend{left:12px;bottom:12px;max-width:min(560px,calc(100% - 24px));font-size:13px;padding:6px 10px}
+#legend[hidden],#branchbar[hidden]{display:none}
+#branchbar{left:12px;top:12px;max-width:calc(100% - 24px);font-size:14px}
+#branchbar b{max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{font:600 14px inherit;height:38px;padding:0 10px;border:0;background:var(--card);color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .chip{font:600 14px/1 inherit;border:2px solid var(--c);background:var(--c);color:#fff;border-radius:99px;padding:0 14px;height:36px;cursor:pointer}
 .chip[aria-pressed=false]{background:transparent;color:var(--ink);opacity:.6}
@@ -27,10 +38,11 @@ header p{margin:0 0 10px;color:var(--mut);font-size:15px;max-width:80ch}
 input[type=search]{font:16px inherit;height:40px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:0 12px;width:min(260px,100%)}
 .tool{font:600 14px inherit;height:40px;min-width:40px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;cursor:pointer;padding:0 10px}
 .sep{flex:1}
+.mapwrap{flex:1;position:relative;min-width:0;display:flex}
 .key{display:flex;gap:14px;font-size:13px;color:var(--mut);align-items:center;flex-wrap:wrap}
 .key i{display:inline-block;width:22px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
 main{flex:1;display:flex;min-height:0;position:relative}
-#wrap{flex:1;overflow:auto;position:relative;overscroll-behavior:contain}
+#wrap{flex:1;overflow:auto;position:relative;overscroll-behavior:contain;touch-action:pan-x pan-y}
 #sizer{position:relative}
 #stage{position:absolute;left:0;top:0;transform-origin:0 0}
 .colh{position:absolute;top:0;height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;font-weight:800;font-size:17px;border-bottom:1px solid var(--line);background:var(--bg);z-index:3}
@@ -42,8 +54,9 @@ main{flex:1;display:flex;min-height:0;position:relative}
 .colh.vce{color:var(--C)}
 .laneb{position:absolute;left:0;background:var(--lane);border-top:1px solid var(--line)}
 .lanel{position:absolute;left:8px;font-weight:800;font-size:15px;writing-mode:vertical-rl;transform:rotate(180deg);display:flex;align-items:center;justify-content:center;color:var(--c)}
-svg{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
-path{fill:none;stroke-width:1.4;opacity:.16;transition:opacity .15s}
+svg{position:absolute;left:0;top:0;overflow:visible;pointer-events:none;z-index:1}
+.n{z-index:2}
+path{fill:none;stroke-width:1.4;opacity:.3;transition:opacity .15s}
 .n{position:absolute;height:48px;border-radius:9px;background:var(--card);border:1px solid var(--line);border-left:6px solid var(--c);padding:4px 8px 4px 8px;font-size:13px;line-height:1.25;cursor:pointer;display:flex;flex-direction:column;justify-content:center;overflow:hidden;transition:opacity .15s,box-shadow .15s}
 .n b{font-weight:700;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .n:hover{box-shadow:0 2px 10px rgba(0,0,0,.15)}
@@ -54,14 +67,13 @@ path{fill:none;stroke-width:1.4;opacity:.16;transition:opacity .15s}
 .hl .n.i2{background:color-mix(in srgb,var(--anc) 30%,var(--card))}
 .hl .n.i1{background:color-mix(in srgb,var(--anc) 8%,var(--card));box-shadow:0 0 0 1px color-mix(in srgb,var(--anc) 60%,transparent)}
 .hl .n.i3 b{color:light-dark(#2a0a04,#fff)}
-#heat{display:none;gap:10px;align-items:center;font-size:13px;color:var(--mut);flex-wrap:wrap}
-.hl-on #heat{display:flex}
+#heat{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--mut);flex-wrap:wrap}
 #heat i{display:inline-block;width:18px;height:14px;border-radius:4px;vertical-align:middle;margin-right:5px;border:1px solid var(--anc)}
 .imp{font-size:13px;font-weight:700;color:var(--anc);margin-left:4px}
 .hl .n.des{opacity:1;box-shadow:0 0 0 2px var(--des)}
 .hl .n.hit{opacity:1;box-shadow:0 0 0 2px var(--ink)}
-.hl path.anc{opacity:.95;stroke:var(--anc);stroke-width:2.2}
-.hl path.des{opacity:.95;stroke:var(--des);stroke-width:2.2}
+.hl path.anc{opacity:.95;stroke:var(--anc)!important;stroke-width:2.2}
+.hl path.des{opacity:.95;stroke:var(--des)!important;stroke-width:2.2}
 .n.off{opacity:.1}
 #panel{width:340px;border-left:1px solid var(--line);overflow:auto;padding:16px;background:var(--bg)}
 #panel h2{font-size:22px;line-height:1.15;margin:6px 0 6px}
@@ -75,31 +87,45 @@ path{fill:none;stroke-width:1.4;opacity:.16;transition:opacity .15s}
 #panel .empty{color:var(--mut);font-size:14px}
 #panel .x{float:right}
 .note{font-size:13px;color:var(--mut);margin-top:18px}
-@media(max-width:860px){#panel{position:absolute;left:0;right:0;bottom:0;width:auto;max-height:52%;border-left:0;border-top:2px solid var(--line);box-shadow:0 -8px 24px rgba(0,0,0,.18)}#panel.closed{display:none}}
-@media(min-width:861px){#panel .x{display:none}}
+#panel.closed{display:none}
+@media(max-width:860px){h1 small{display:none}#legend{display:none!important}#panel{position:absolute;left:0;right:0;bottom:0;z-index:8;width:auto;max-height:45%;border-left:0;border-top:2px solid var(--line);box-shadow:0 -8px 24px rgba(0,0,0,.18)}#panel.closed{display:none}}
+
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <header>
-<h1>Maths skills map, Prep to Year 12</h1>
-<p>Victorian Curriculum Mathematics 2.0 (Foundation to 10A) leading into VCE Foundation, General, Methods and Specialist Mathematics. Each column is a year level, each coloured row is a strand. Hover or tap a skill to trace what it builds on and what it leads to.</p>
+<div class="bar">
+<h1>Maths skills map <small>Prep to Year 12</small></h1>
+<input type="search" id="q" placeholder="Search skills" aria-label="Search skills">
+<button class="tool" id="filt" aria-expanded="false" aria-controls="filters">Filters</button>
+<button class="tool" id="help" aria-label="How to use this map">?</button>
+</div>
+<div id="filters" hidden>
 <div class="bar" id="chips"></div>
 <div class="studies" id="studies"></div>
-<div class="bar" style="margin-top:8px">
-<input type="search" id="q" placeholder="Search skills, e.g. fractions" aria-label="Search skills">
-<button class="tool" id="zo" aria-label="Zoom out">−</button>
-<button class="tool" id="zi" aria-label="Zoom in">+</button>
-<button class="tool" id="zf">Fit height</button>
-<button class="tool" id="clr">Clear</button>
-<span class="sep"></span>
-<span id="heat"><b>Importance to the selected skill, within each year:</b><span><i style="background:color-mix(in srgb,var(--anc) 62%,var(--card))"></i>High</span><span><i style="background:color-mix(in srgb,var(--anc) 30%,var(--card))"></i>Medium</span><span><i style="background:color-mix(in srgb,var(--anc) 8%,var(--card))"></i>Low</span></span>
-<span class="key"><span><i style="background:var(--anc)"></i>Builds on (prerequisites)</span><span><i style="background:var(--des)"></i>Leads to</span></span>
 </div>
 </header>
 <main>
+<div class="mapwrap">
 <div id="wrap"><div id="sizer"><div id="stage"></div></div></div>
-<aside id="panel"></aside>
+<div class="float" id="branchbar" hidden>
+<span>Branch of</span><b id="bname"></b>
+<div class="seg" id="bmode"><button data-m="both" aria-pressed="true">Both</button><button data-m="pre" aria-pressed="false">Builds on</button><button data-m="next" aria-pressed="false">Leads to</button></div>
+<button class="tool" id="full">Full map</button>
+</div>
+<div class="float" id="legend" hidden>
+<span class="key"><span><i style="background:var(--anc)"></i>Builds on</span><span><i style="background:var(--des)"></i>Leads to</span></span>
+<span id="heat"><b>Importance:</b><span><i style="background:color-mix(in srgb,var(--anc) 62%,var(--card))"></i>High</span><span><i style="background:color-mix(in srgb,var(--anc) 30%,var(--card))"></i>Medium</span><span><i style="background:color-mix(in srgb,var(--anc) 8%,var(--card))"></i>Low</span></span>
+</div>
+<div class="float" id="zoom">
+<button class="tool" id="zo" aria-label="Zoom out">−</button>
+<button class="tool" id="zpct" aria-label="Reset zoom to 100%">100%</button>
+<button class="tool" id="zi" aria-label="Zoom in">+</button>
+<button class="tool" id="zf">Fit all</button>
+</div>
+</div>
+<aside id="panel" class="closed"></aside>
 </main>
 <script>
 {
@@ -517,22 +543,25 @@ function codeOf(k,sh){const c=COLS.find(c=>c[0]===k);if(c[3])return c[2];
 
 // layout
 const W=180,H=48,GX=70,GY=8,LX=44,TOP=56,PAD=14;
-const stage=document.getElementById('stage'),svg=document.getElementById('edges'),sizer=document.getElementById('sizer'),wrap=document.getElementById('wrap');
+const stage=document.getElementById('stage'),sizer=document.getElementById('sizer'),wrap=document.getElementById('wrap'),panel=document.getElementById('panel');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const son={FO:true,GE:true,ME:true,SP:true};
 try{const v=JSON.parse(localStorage.getItem('mm-studies'));if(v)Object.assign(son,v);}catch(e){}
-let TW=0,TH=0,paths=[],vis=new Set();
+let TW=0,TH=0,paths=[],vis=new Set(),only=null;
+// only: a Set of skill ids to draw (branch view), or null for the full map
 function build(){
- const cols=COLS.filter(c=>!c[3]||son[c[3]]);vis=new Set();
- const laneY={},laneH={};let y=TOP;
- LANES.forEach(l=>{const mx=Math.max(1,...cols.map(([k])=>(byCol[k][l]||[]).length));laneY[l]=y;laneH[l]=mx*(H+GY)-GY+PAD*2;y+=laneH[l];});
+ const inc=n=>!only||only.has(n.id);
+ const cols=COLS.filter(c=>(!c[3]||son[c[3]])&&(!only||LANES.some(l=>(byCol[c[0]][l]||[]).some(inc))));vis=new Set();
+ const lanes=LANES.filter(l=>!only||cols.some(([k])=>(byCol[k][l]||[]).some(inc)));
+ const laneY={},laneH={};let y=only?TOP+64:TOP;
+ lanes.forEach(l=>{const mx=Math.max(1,...cols.map(([k])=>(byCol[k][l]||[]).filter(inc).length));laneY[l]=y;laneH[l]=mx*(H+GY)-GY+PAD*2;y+=laneH[l];});
  TW=LX+cols.length*(W+GX)+20;TH=y+10;
  let html='';
- LANES.forEach(l=>{html+=`<div class="laneb" style="top:${laneY[l]}px;height:${laneH[l]}px;width:${TW}px"></div><div class="lanel" style="--c:var(--${l});top:${laneY[l]}px;height:${laneH[l]}px;width:28px">${STR[l]}</div>`;});
+ lanes.forEach(l=>{html+=`<div class="laneb" style="top:${laneY[l]}px;height:${laneH[l]}px;width:${TW}px"></div><div class="lanel" style="--c:var(--${l});top:${laneY[l]}px;height:${laneH[l]}px;width:28px">${STR[l]}</div>`;});
  cols.forEach(([k,t,s,st],vi)=>{const x=LX+vi*(W+GX);
   const sub=st?STUDY[st]+(k.endsWith('12')?' 1&2':' 3&4'):(k==='F'?'Foundation':'');
-  html+=`<div class="colh${st?' vce':''}" style="left:${x-GX/2}px;width:${W+GX}px" title="${esc(s)}">${esc(t)}<small>${esc(sub)}</small></div>`;
-  LANES.forEach(l=>(byCol[k][l]||[]).forEach((n,i)=>{n.x=x;n.vi=vi;n.y=laneY[l]+PAD+i*(H+GY);vis.add(n.id);
+  html+=`<div class="colh${st?' vce':''}" style="top:${only?64:0}px;left:${x-GX/2}px;width:${W+GX}px" title="${esc(s)}">${esc(t)}<small>${esc(sub)}</small></div>`;
+  lanes.forEach(l=>(byCol[k][l]||[]).filter(inc).forEach((n,i)=>{n.x=x;n.vi=vi;n.y=laneY[l]+PAD+i*(H+GY);vis.add(n.id);
    html+=`<div class="n" id="n_${n.id}" data-id="${n.id}" tabindex="0" style="--c:var(--${n.st});left:${n.x}px;top:${n.y}px;width:${W}px" title="${esc(n.desc)}"><b>${esc(n.lab)}</b></div>`;}));});
  let ep='';
  for(const n of Object.values(N))if(vis.has(n.id))for(const p of n.pre){if(!vis.has(p))continue;const a=N[p];let d;
@@ -542,29 +571,44 @@ function build(){
  stage.innerHTML=`<svg id="edges" width="${TW}" height="${TH}">${ep}</svg>`+html;
  stage.style.width=TW+'px';stage.style.height=TH+'px';
  paths=[...stage.querySelectorAll('path')];
+ setZ(z);applySearch();
 }
-build();
 
-// zoom
+// zoom: buttons, ctrl/trackpad pinch on the wheel, two-finger pinch on touch screens
 let z=1;
-function setZ(v){z=Math.min(1.6,Math.max(.2,v));stage.style.transform=`scale(${z})`;sizer.style.width=TW*z+'px';sizer.style.height=TH*z+'px';}
-const fit=()=>setZ((wrap.clientHeight-4)/TH);
-setZ(window.innerWidth<700?.7:1);
-document.getElementById('zi').onclick=()=>setZ(z*1.2);
-document.getElementById('zo').onclick=()=>setZ(z/1.2);
-document.getElementById('zf').onclick=fit;
+const zp=document.getElementById('zpct');
+function setZ(v,cx,cy){const r=wrap.getBoundingClientRect();if(cx==null){cx=wrap.clientWidth/2;cy=wrap.clientHeight/2;}
+ const px=(wrap.scrollLeft+cx)/z,py=(wrap.scrollTop+cy)/z;
+ z=Math.min(2,Math.max(.05,v));stage.style.transform=`scale(${z})`;sizer.style.width=TW*z+'px';sizer.style.height=TH*z+'px';
+ wrap.scrollLeft=px*z-cx;wrap.scrollTop=py*z-cy;zp.textContent=Math.round(z*100)+'%';}
+const fitAll=()=>{setZ(Math.min((wrap.clientWidth-8)/TW,(wrap.clientHeight-8)/TH));wrap.scrollLeft=0;wrap.scrollTop=0;};
+document.getElementById('zi').onclick=()=>setZ(z*1.3);
+document.getElementById('zo').onclick=()=>setZ(z/1.3);
+document.getElementById('zf').onclick=fitAll;
+zp.onclick=()=>setZ(1);
+const rel=(x,y)=>{const r=wrap.getBoundingClientRect();return [x-r.left,y-r.top];};
+wrap.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();const [x,y]=rel(e.clientX,e.clientY);setZ(z*Math.exp(-e.deltaY*.01),x,y);},{passive:false});
+let pin=null;
+const tpts=e=>[...e.touches].slice(0,2).map(t=>rel(t.clientX,t.clientY));
+wrap.addEventListener('touchstart',e=>{if(e.touches.length===2){const [a,b]=tpts(e),mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;
+ pin={d:Math.hypot(a[0]-b[0],a[1]-b[1]),z,px:(wrap.scrollLeft+mx)/z,py:(wrap.scrollTop+my)/z};}},{passive:true});
+wrap.addEventListener('touchmove',e=>{if(!pin||e.touches.length!==2)return;e.preventDefault();const [a,b]=tpts(e),mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;
+ z=Math.min(2,Math.max(.05,pin.z*Math.hypot(a[0]-b[0],a[1]-b[1])/pin.d));stage.style.transform=`scale(${z})`;sizer.style.width=TW*z+'px';sizer.style.height=TH*z+'px';
+ wrap.scrollLeft=pin.px*z-mx;wrap.scrollTop=pin.py*z-my;zp.textContent=Math.round(z*100)+'%';},{passive:false});
+wrap.addEventListener('touchend',e=>{if(e.touches.length<2)pin=null;});
+document.addEventListener('gesturestart',e=>e.preventDefault());
 
 // VCE study picker
 const sBox=document.getElementById('studies');
 function studies(){sBox.innerHTML='<span>VCE studies shown:</span>'+Object.keys(STUDY).map(k=>`<button class="study" data-s="${k}" aria-pressed="${son[k]}">${STUDY[k]}</button>`).join('');}
 sBox.addEventListener('click',e=>{const b=e.target.closest('.study');if(!b)return;son[b.dataset.s]=!son[b.dataset.s];
  try{localStorage.setItem('mm-studies',JSON.stringify(son));}catch(e){}
- studies();build();setZ(z);if(pinned&&vis.has(pinned))select(pinned);else{pinned=null;clearHL();intro();}});
-studies();
+ studies();if(branch&&!COLS.find(c=>c[0]===N[branch.id].k&&(!c[3]||son[c[3]])))exitBranch();else if(branch)enterBranch(branch.id,true);else{build();if(pinned&&vis.has(pinned))select(pinned);else{pinned=null;clearHL();closePanel();}}});
+document.getElementById('filt').onclick=e=>{const f=document.getElementById('filters'),o=f.hidden;f.hidden=!o;e.currentTarget.setAttribute('aria-expanded',o);requestAnimationFrame(()=>setZ(z));};
 
 // highlight
 const walk=(id,key,set)=>{for(const p of N[id][key])if(!set.has(p)){set.add(p);walk(p,key,set);}return set;};
-let pinned=null;
+let pinned=null,branch=null;
 // importance: number of prerequisite routes from a skill to the target, ranked within its year column
 function importance(id,anc){const memo={[id]:1};
  const f=x=>{if(x in memo)return memo[x];memo[x]=0;let s=0;for(const y of N[x].next)if((y===id||anc.has(y))&&vis.has(y))s+=f(y);return memo[x]=s;};
@@ -573,33 +617,54 @@ function importance(id,anc){const memo={[id]:1};
   for(const a of L){const r=L.filter(b=>memo[b]>memo[a]).length,pc=r/cnt;let l=pc<1/3?3:pc<2/3?2:1;if(N[id].pre.includes(a))l=Math.max(l,2);lev[a]=l;}}
  return {lev,paths:memo,byV};}
 let IMP=null;
+const legend=document.getElementById('legend');
 function show(id){const anc=walk(id,'pre',new Set()),des=walk(id,'next',new Set());
  IMP=importance(id,anc);
- stage.classList.add('hl');document.body.classList.add('hl-on');
+ stage.classList.add('hl');legend.hidden=false;
  for(const el of stage.querySelectorAll('.n')){const i=el.dataset.id,l=IMP.lev[i]||0;el.classList.toggle('self',i===id);el.classList.toggle('anc',anc.has(i));el.classList.toggle('des',des.has(i));
   el.classList.toggle('i3',l===3);el.classList.toggle('i2',l===2);el.classList.toggle('i1',l===1);}
  for(const p of paths){const a=p.dataset.a,b=p.dataset.b;p.classList.toggle('anc',(b===id||anc.has(b))&&anc.has(a));p.classList.toggle('des',(a===id||des.has(a))&&des.has(b));}}
-function clearHL(){stage.classList.remove('hl');document.body.classList.remove('hl-on');IMP=null;for(const el of stage.querySelectorAll('.self,.anc,.des'))el.classList.remove('self','anc','des','i1','i2','i3');for(const p of paths)p.classList.remove('anc','des');applySearch();}
+function clearHL(){stage.classList.remove('hl');legend.hidden=true;IMP=null;for(const el of stage.querySelectorAll('.self,.anc,.des'))el.classList.remove('self','anc','des','i1','i2','i3');for(const p of paths)p.classList.remove('anc','des');applySearch();}
 const colName=k=>COLS.find(c=>c[0]===k);
 const LV=['','Low','Medium','High'];
-const item=id=>{const n=N[id];if(!vis.has(id))return '';const l=IMP&&IMP.lev[id];return `<li><button data-go="${n.id}" style="--c:var(--${n.st})">${esc(n.lab)}${l?`<span class="imp">· ${LV[l]}</span>`:''}<br><small>${esc(colName(n.k)[1])} · ${esc(STR[n.st])}</small></button></li>`;};
-const panel=document.getElementById('panel');
-function intro(){panel.className='closed';panel.innerHTML=`<h2>How to read this map</h2><p>Each box is one content description from the curriculum, shortened. Columns run from Prep (left) to Year 12 (right). Years 11 and 12 have a column for each VCE study: Foundation, General, Methods and Specialist Mathematics. Use the VCE study buttons to show only the ones you want. Rows are the strands.</p><p>Tap a skill to see its full description, the skills it <b style="color:var(--anc)">builds on</b> and the skills it <b style="color:var(--des)">leads to</b>. The whole chain lights up on the map.</p><p>When you select a skill, every earlier skill it depends on is shaded by importance: <b>high</b>, <b>medium</b> or <b>low</b>, compared with the other skills in the same year. Importance counts how many prerequisite routes on the map run through that skill to the one you picked. Pick a Year 12 skill to see which earlier topics matter most for it.</p><p>Tap a strand button to fade the others, or search for a topic.</p><p class="note">Skills are paraphrased from the VCAA Victorian Curriculum Mathematics Version 2.0 (F–10, including 10A) and the VCE Mathematics Study Design (2023) and VCAA planning pages for Foundation, General, Methods and Specialist Mathematics. VCAA does not publish skill-to-skill links: the links here are a teaching interpretation and are not official. 10A is the usual pathway into Methods and Specialist. Specialist assumes Methods is taken alongside it, so it links to Methods skills from the same year.</p>`;}
+const item=id=>{const n=N[id];if(!vis.has(id)&&!branch)return '';const l=IMP&&IMP.lev[id];return `<li><button data-go="${n.id}" style="--c:var(--${n.st})">${esc(n.lab)}${l?`<span class="imp">· ${LV[l]}</span>`:''}<br><small>${esc(colName(n.k)[1])} · ${esc(STR[n.st])}</small></button></li>`;};
+function intro(){panel.className='';panel.innerHTML=`<button class="tool x" id="px" aria-label="Close">✕</button><h2>How to use this map</h2><p>Victorian Curriculum Mathematics 2.0 (Foundation to 10A) leading into VCE Foundation, General, Methods and Specialist Mathematics. Each box is one curriculum skill, shortened. Columns run from Prep (left) to Year 12 (right); rows are the strands.</p><p><b>Zoom:</b> pinch with two fingers, or hold Ctrl (⌘ on a Mac) and scroll, or use the − and + buttons. <b>Fit all</b> shows the whole map; tap the percentage to go back to 100%.</p><p><b>Tap a skill</b> to open its branch: the map redraws with only that skill, the skills it <b style="color:var(--anc)">builds on</b> and the skills it <b style="color:var(--des)">leads to</b>, joined by their links. Switch between Both, Builds on and Leads to at the top, and tap <b>Full map</b> to go back. On a computer, hovering a skill on the full map lights up its chain.</p><p>Earlier skills in a branch are shaded by <b>importance</b>: high, medium or low, compared with other skills from the same year. Importance counts how many prerequisite routes run through that skill to the one you picked; direct prerequisites are always at least medium.</p><p><b>Filters</b> fades strands and picks which VCE studies to show.</p><p class="note">Skills are paraphrased from the VCAA Victorian Curriculum Mathematics Version 2.0 (F–10, including 10A), the VCE Mathematics Study Design (2023) and VCAA planning pages. VCAA does not publish skill-to-skill links: the links here are a teaching interpretation and are not official. 10A is the usual pathway into Methods and Specialist. Specialist assumes Methods is taken alongside it, so it links to Methods skills from the same year.</p>`;}
+function closePanel(){panel.className='closed';panel.innerHTML='';}
 function keyF(id){if(!IMP)return '';const vs=Object.keys(IMP.byV).map(Number).sort((a,b)=>a-b);if(!vs.length)return '';
  const top=vs.map(v=>IMP.byV[v].slice().sort((a,b)=>IMP.paths[b]-IMP.paths[a])[0]);
- return `<h3 style="color:var(--anc)">Most important skill in each earlier year</h3><p class="note" style="margin:0 0 8px">Ranked by how many prerequisite routes on this map run from the skill to the selected one. On the map, each year's skills are shaded high, medium or low against the others in that year. Direct prerequisites are always at least medium.</p><ul>${top.map(item).join('')}</ul>`;}
+ return `<h3 style="color:var(--anc)">Most important skill in each earlier year</h3><ul>${top.map(item).join('')}</ul>`;}
 function select(id){pinned=id;const n=N[id];show(id);
  panel.className='';panel.innerHTML=`<button class="tool x" id="px" aria-label="Close">✕</button><span class="tag" style="--c:var(--${n.st})">${esc(STR[n.st])}</span> <span class="code">${esc(colName(n.k)[2])}</span><h2>${esc(n.lab)}</h2><p>${esc(n.desc)}</p><p class="code">${esc(n.code)}</p>
- <h3 style="color:var(--anc)">Builds on</h3>${n.pre.some(i=>vis.has(i))?'<ul>'+n.pre.map(item).join('')+'</ul>':'<p class="empty">A starting point: no earlier skill linked.</p>'}
+ <h3 style="color:var(--anc)">Builds on</h3>${n.pre.length?'<ul>'+n.pre.map(item).join('')+'</ul>':'<p class="empty">A starting point: no earlier skill linked.</p>'}
  ${keyF(id)}
- <h3 style="color:var(--des)">Leads to</h3>${n.next.some(i=>vis.has(i))?'<ul>'+n.next.map(item).join('')+'</ul>':'<p class="empty">No later skill linked among the studies shown.</p>'}`;}
-function center(id){const n=N[id];wrap.scrollTo({left:n.x*z-wrap.clientWidth/2+W*z/2,top:n.y*z-wrap.clientHeight/2,behavior:'smooth'});}
-stage.addEventListener('mouseover',e=>{const el=e.target.closest('.n');if(el&&!pinned)show(el.dataset.id);});
-stage.addEventListener('mouseleave',()=>{if(!pinned)clearHL();});
-stage.addEventListener('click',e=>{const el=e.target.closest('.n');if(el)select(el.dataset.id);else{pinned=null;clearHL();intro();}});
-stage.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const el=e.target.closest('.n');if(el){e.preventDefault();select(el.dataset.id);}}});
-panel.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){select(b.dataset.go);center(b.dataset.go);}if(e.target.id==='px'){pinned=null;clearHL();intro();}});
-document.getElementById('clr').onclick=()=>{pinned=null;q.value='';Object.keys(on).forEach(k=>on[k]=true);chips();clearHL();intro();};
+ <h3 style="color:var(--des)">Leads to</h3>${n.next.length?'<ul>'+n.next.map(item).join('')+'</ul>':'<p class="empty">No later skill linked.</p>'}`;}
+function center(id){const n=N[id];if(!vis.has(id))return;wrap.scrollTo({left:n.x*z-wrap.clientWidth/2+W*z/2,top:n.y*z-wrap.clientHeight/2,behavior:'smooth'});}
+
+// branch view: redraw the map with only the selected skill and its connected skills
+const bbar=document.getElementById('branchbar');
+function enterBranch(id,keep){const mode=keep&&branch?branch.mode:'both';
+ branch={id,mode};const set=new Set([id]);
+ if(mode!=='next')walk(id,'pre',set);if(mode!=='pre')walk(id,'next',set);
+ for(const x of [...set]){const c=colName(N[x].k);if(c[3]&&!son[c[3]])set.delete(x);}
+ set.add(id);only=set;build();select(id);
+ document.getElementById('bname').textContent=N[id].lab;bbar.hidden=false;
+ for(const b of document.querySelectorAll('#bmode button'))b.setAttribute('aria-pressed',b.dataset.m===mode);
+ fitBranch();}
+function fitBranch(){const n=N[branch.id];setZ(Math.min(1,Math.max(.55,Math.min((wrap.clientWidth-8)/TW,(wrap.clientHeight-8)/TH))));
+ wrap.scrollLeft=Math.max(0,n.x*z-wrap.clientWidth/2);wrap.scrollTop=Math.max(0,n.y*z-wrap.clientHeight/2);}
+function exitBranch(){const id=branch&&branch.id;branch=null;only=null;bbar.hidden=true;build();
+ if(id&&vis.has(id)){select(id);setZ(Math.max(z,.6));center(id);}else{pinned=null;clearHL();closePanel();}}
+document.getElementById('bmode').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&branch){branch.mode=b.dataset.m;enterBranch(branch.id,true);}});
+document.getElementById('full').onclick=exitBranch;
+
+const hover=matchMedia('(hover:hover)').matches;
+stage.addEventListener('mouseover',e=>{const el=e.target.closest('.n');if(hover&&el&&!pinned&&!branch)show(el.dataset.id);});
+stage.addEventListener('mouseleave',()=>{if(!pinned&&!branch)clearHL();});
+stage.addEventListener('click',e=>{const el=e.target.closest('.n');if(el)enterBranch(el.dataset.id);else if(!branch){pinned=null;clearHL();closePanel();}});
+stage.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const el=e.target.closest('.n');if(el){e.preventDefault();enterBranch(el.dataset.id);}}});
+panel.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)enterBranch(b.dataset.go);if(e.target.id==='px'){if(branch)exitBranch();pinned=null;clearHL();closePanel();}});
+document.getElementById('help').onclick=()=>panel.className===''&&panel.querySelector('h2')?.textContent==='How to use this map'?closePanel():intro();
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&branch)exitBranch();});
 
 // strand filter + search
 const on={};LANES.forEach(l=>on[l]=true);
@@ -612,8 +677,9 @@ function applySearch(){const t=q.value.trim().toLowerCase();let first=null;
  for(const el of stage.querySelectorAll('.n')){const n=N[el.dataset.id];const m=!t||(n.lab+' '+n.desc+' '+n.code).toLowerCase().includes(t);
   el.classList.toggle('off',!on[n.st]||!m);el.classList.toggle('hit',!!t&&m);if(t&&m&&on[n.st]&&!first)first=n.id;}
  return first;}
-let qt;q.addEventListener('input',()=>{clearTimeout(qt);qt=setTimeout(()=>{const f=applySearch();if(f)center(f);},200);});
-chips();intro();
+let qt;q.addEventListener('input',()=>{clearTimeout(qt);qt=setTimeout(()=>{if(branch&&q.value.trim())exitBranch();const f=applySearch();if(f){setZ(Math.max(z,.8));center(f);}},250);});
+studies();build();chips();fitAll();
+new ResizeObserver(()=>{if(!branch&&z<=Math.min((wrap.clientWidth+40)/TW,(wrap.clientHeight+40)/TH))fitAll();}).observe(wrap);
 }
 </script>
 </body>
